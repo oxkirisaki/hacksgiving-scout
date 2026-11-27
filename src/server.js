@@ -17,7 +17,7 @@
 import { createServer } from 'node:http';
 import { config } from './config.js';
 import { runScan } from './scan.js';
-import { loadState, loadLatestRun } from './store.js';
+import { loadState, loadLatestRun, loadHighlights } from './store.js';
 import { discoverConnectors, mode as connectorMode } from './connectors/gateway.js';
 
 let running = null;
@@ -48,27 +48,65 @@ function esc(s) {
   return String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 }
 
-function dashboard(state, latest) {
+function dashboard(state, latest, highlights) {
   const s = latest || {};
   const cands = (s.candidates || []).map(
     (c) => `<li><b>${esc(c.name)}</b> (${esc(c.platform)}/${esc(c.slug)}) — ${esc(c.why)}, prior ${esc(c.filter?.prior || '?')} — <a href="${esc(c.url)}">${esc(c.url)}</a></li>`,
   ).join('') || '<li>none</li>';
   const counts = s.counts || {};
+  const brain = s.modelSummary || {};
+  const brainText = brain.stubbed
+    ? 'No model connected yet — connect the Ollama connector and the brain will rank what deserves a human Day-1.'
+    : brain.summary
+      ? esc(brain.summary)
+      : brain.skipped
+        ? `No verdict — ${esc(brain.reason || 'skipped')}`
+        : 'No verdict yet this run.';
+  const brainModel = brain.stubbed
+    ? 'stub (no model connected — rule-based extract)'
+    : brain.model
+      ? `${esc(brain.model)} via ${esc(brain.connector || 'ollama')}`
+      : 'not connected';
+  const flips = (s.feeFlips || []).map((f) => `<li>${esc(f.slug)}: $${esc(f.oldFee)} → $${esc(f.newFee)}</li>`).join('') || '<li>none</li>';
+  const added = [...(s.newPrograms?.immunefi || []), ...(s.newPrograms?.cantina || [])];
+  const addedHtml = added.map((x) => `<li>${esc(x)}</li>`).join('') || '<li>none</li>';
+  const ending = (s.endingSoon || []).map((c) => `<li>${esc(c.name)} — ends ${esc(c.endDate || '?')}</li>`).join('') || '<li>none</li>';
+  const hl = highlights
+    ? `<section class="card hl"><h2>🔎 Notable find — ${esc(highlights.title)}</h2><p>${esc(highlights.body)}</p>${highlights.brainVerdict ? `<p><b>Brain verdict:</b> ${esc(highlights.brainVerdict)}</p>` : ''}<p class="muted">Found ${esc(highlights.date)} · run ${esc(highlights.runId)} · fee flips: ${(highlights.freeToPaid || []).length} free→paid, ${(highlights.raised || []).length} raised</p></section>`
+    : '';
   return `<!doctype html><html><head><meta charset="utf-8"><title>Bug-bounty scout</title>
-<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:2em auto;padding:0 1em}code{background:#eee;padding:0 .3em}</style>
+<style>
+body{font-family:system-ui,sans-serif;max-width:820px;margin:2em auto;padding:0 1em;background:#0b1220;color:#e2e8f0;line-height:1.5}
+a{color:#5eead4} h1{font-size:1.9em;margin:.2em 0} h2{font-size:1.2em;margin:1.4em 0 .4em;color:#f8fafc}
+.card{background:#111c33;border:1px solid #1e293b;border-radius:12px;padding:1em 1.2em;margin:1em 0}
+.hl{border-color:#5eead4}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.7em;margin:1em 0}
+.stat{background:#111c33;border:1px solid #1e293b;border-radius:12px;padding:.8em;text-align:center}
+.stat b{display:block;font-size:1.7em;color:#5eead4}
+.muted{color:#94a3b8;font-size:.9em}
+button{background:#5eead4;border:0;border-radius:8px;padding:.5em 1em;font-weight:600;cursor:pointer}
+ul{margin:.3em 0}
+</style>
 </head><body>
 <h1>Bug-bounty scout</h1>
+<p class="muted">Lives on a Fly.io Sprite · scans Immunefi, Cantina, Remedy, HackenProof &amp; Sherlock · files a GitHub issue per passing candidate</p>
 <p>Status: <b>${running ? 'scanning…' : 'idle'}</b> · runs: ${state.runs || 0} · last run: ${esc(state.lastRunId || 'never')} (${esc(state.lastRunAt || '')})</p>
 <p>Interval: ${config.schedulerEnabled ? `every ${config.scanIntervalMinutes} min (in-process)` : 'off — wake-on-request via POST /scan'} · <form method="post" action="/scan" style="display:inline"><button>Run scan now</button></form></p>
-<h2>Last run counts (live pull)</h2>
-<ul>
-<li>Immunefi: ${counts.immunefi ?? '?'}</li>
-<li>Cantina: ${counts.cantina ?? '?'} (competitions: ${counts.cantinaCompetitions ?? '?'})</li>
-<li>Remedy: ${counts['bbfy-remedy'] ?? '?'}</li>
-<li>HackenProof (full dir): ${counts['bbfy-hackenproof'] ?? '?'}</li>
-<li>Sherlock IDs: ${counts.sherlock ?? '?'}</li>
-<li>Lido Lend activated: ${s.lido ? String(s.lido.activated) : '?'}</li>
-</ul>
+<div class="stats">
+<div class="stat"><b>${counts.immunefi ?? '?'}</b>Immunefi programs</div>
+<div class="stat"><b>${counts.cantina ?? '?'}</b>Cantina bounties</div>
+<div class="stat"><b>${(s.candidates || []).length}</b>candidates passing</div>
+<div class="stat"><b>${counts['bbfy-remedy'] ?? '?'}</b>Remedy</div>
+<div class="stat"><b>${counts['bbfy-hackenproof'] ?? '?'}</b>HackenProof</div>
+<div class="stat"><b>${counts.sherlock ?? '?'}</b>Sherlock IDs</div>
+</div>
+<p>Lido Lend activated: <b>${s.lido ? String(s.lido.activated) : '?'}</b></p>
+${hl}
+<section class="card"><h2>🧠 Brain verdict — this run</h2><p>${brainText}</p><p class="muted">Model: ${brainModel} · calls today: ${state.modelCalls || 0}/${config.dailyCalls}</p></section>
+<section class="card"><h2>Changes vs baseline</h2>
+<p><b>New programs:</b></p><ul>${addedHtml}</ul>
+<p><b>Fee flips:</b></p><ul>${flips}</ul>
+<p><b>Ending soon:</b></p><ul>${ending}</ul></section>
 <h2>Candidates passing the filter (${(s.candidates || []).length})</h2>
 <ul>${cands}</ul>
 <p><a href="/api/state">/api/state</a> · <a href="/healthz">/healthz</a> · <a href="/connected">/connected</a></p>
@@ -158,8 +196,9 @@ export function createApp() {
       } else if (req.method === 'GET' && url.pathname === '/') {
         const state = await loadState();
         const latest = lastSummary || (await loadLatestRun());
+        const highlights = await loadHighlights();
         res.writeHead(200, { 'Content-Type': 'text/html' });
-        res.end(dashboard(state, latest));
+        res.end(dashboard(state, latest, highlights));
       } else {
         res.writeHead(404, { 'Content-Type': 'text/plain' });
         res.end('not found');
