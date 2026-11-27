@@ -209,7 +209,7 @@ export async function runScan({ trigger = 'scheduled' } = {}) {
       '',
       'Rank the top 3 worth a human Day-1 (research phase) with one line each why, or reply NONE with one line why. Under 120 words.',
     ].join('\n');
-    modelSummary = await summarize(prompt, { maxTokens: 500 }).catch(() => null);
+    modelSummary = await summarize(prompt, { maxTokens: 1000 }).catch(() => null);
   } else {
     modelSummary = { skipped: true, reason: 'no new material this run — nothing to judge', summary: null };
   }
