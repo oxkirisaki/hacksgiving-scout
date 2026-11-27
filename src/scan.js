@@ -182,14 +182,37 @@ export async function runScan({ trigger = 'scheduled' } = {}) {
   const reportMd = buildReport(summary);
   const reportRes = await uploadReport(`scan-${runId}.md`, reportMd).catch((e) => ({ error: String(e?.message || e) }));
 
-  // Model summary via the configured brain (Ollama primary, OpenRouter
-  // fallback). The stub returns a labelled rule-based extract when no
+  // ---- Brain verdict: the model judges THIS run's material (new programs,
+  // fee flips, ending-soon) against Mas's rules and ranks what deserves a
+  // human Day-1. Only called when there is material to judge; otherwise the
+  // verdict is a local "nothing to judge" (no model call spent, no fake
+  // model answer). The stub returns a labelled rule-based extract when no
   // gateway is configured — never a fake model answer.
-  const modelSummary = await summarize(
-    `Scan ${runId}: ${counts.immunefi || 0} Immunefi, ${counts.cantina || 0} Cantina programs; ` +
-      `${uniqueCandidates.length} candidates, ${rejected.length} rejected. ` +
-      `Lido activated: ${lidoActivated}.`,
-  ).catch(() => null);
+  const judgeMaterial = {
+    newPrograms: [...dImm.added, ...dCan.added].map((p) => ({ platform: p.platform, slug: p.slug, name: p.name, feeUsd: p.feeUsd, url: p.url })),
+    feeFlips: [...dImm.feeFlips, ...dCan.feeFlips].map((f) => ({ slug: f.program.slug, name: f.program.name, oldFee: f.oldFee, newFee: f.newFee })),
+    endingSoon: endingSoon.map((c) => ({ slug: c.slug, name: c.name, endDate: c.endDate, feeUsd: c.feeUsd })),
+    passedFilter: uniqueCandidates.map((c) => ({ platform: c.platform, slug: c.slug, name: c.name, why: c.why, prior: c.filter?.prior })),
+  };
+  const hasMaterial =
+    judgeMaterial.newPrograms.length + judgeMaterial.feeFlips.length + judgeMaterial.endingSoon.length > 0;
+  let modelSummary = null;
+  if (hasMaterial) {
+    const prompt = [
+      'You triage bug-bounty intake for a human hunter. Rules: submit fee $0 always ok, $1-$5 only for a valid High/Critical finding; never Mantis; EVM smart contracts only; clear payment required. Long-running programs need High-Critical findings (non-obvious bugs only); brand-new programs need at least Medium.',
+      '',
+      'This run found:',
+      `- New programs: ${JSON.stringify(judgeMaterial.newPrograms)}`,
+      `- Fee flips (old -> new $): ${JSON.stringify(judgeMaterial.feeFlips)}`,
+      `- Ending soon: ${JSON.stringify(judgeMaterial.endingSoon)}`,
+      `- Passed the hard filter: ${JSON.stringify(judgeMaterial.passedFilter)}`,
+      '',
+      'Rank the top 3 worth a human Day-1 (research phase) with one line each why, or reply NONE with one line why. Under 120 words.',
+    ].join('\n');
+    modelSummary = await summarize(prompt, { maxTokens: 500 }).catch(() => null);
+  } else {
+    modelSummary = { skipped: true, reason: 'no new material this run — nothing to judge', summary: null };
+  }
 
   // ---- File one GitHub issue per passing candidate ----
   // Never breaks the scan: every call is caught, and with no repo
@@ -202,7 +225,7 @@ export async function runScan({ trigger = 'scheduled' } = {}) {
       const res = await fileIssue({
         repo: config.githubRepo,
         title: buildIssueTitle(c),
-        body: buildIssueBody(c, runId),
+        body: buildIssueBody(c, runId, modelSummary),
         labels: ['scout-candidate'],
       });
       githubIssues.push({
