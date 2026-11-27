@@ -46,15 +46,30 @@ for (const f of INCLUDE_FILES) {
 }
 
 let ok = 0;
+let skipped = 0;
 const failed = [];
 for (const abs of files.sort()) {
   const rel = relative(root, abs).split(sep).join('/');
   const content = (await readFile(abs)).toString('base64');
+  // Skip unchanged files (avoids a junk commit per file on re-runs).
+  let sha;
+  const cur = await fetch(`${gateway}/repos/${repo}/contents/${rel}`, {
+    signal: AbortSignal.timeout(30000),
+  });
+  if (cur.ok) {
+    const j = await cur.json();
+    if ((j.content || '').replace(/\s/g, '') === content) {
+      console.log(`skip ${rel} (unchanged)`);
+      skipped++;
+      continue;
+    }
+    sha = j.sha;
+  }
   const res = await fetch(`${gateway}/repos/${repo}/contents/${rel}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message: `Add ${rel} (scout deploy)`, content, branch: 'main' }),
-    signal: AbortSignal.timeout(30000),
+    body: JSON.stringify({ message: `Add ${rel} (scout deploy)`, content, branch: 'main', ...(sha ? { sha } : {}) }),
+    signal: AbortSignal.timeout(60000),
   });
   if (!res.ok) {
     const t = await res.text();
@@ -65,5 +80,5 @@ for (const abs of files.sort()) {
     ok++;
   }
 }
-console.log(`pushed ${ok} files, ${failed.length} failed`);
+console.log(`pushed ${ok} files, ${skipped} skipped (unchanged), ${failed.length} failed`);
 if (failed.length) process.exit(1);
