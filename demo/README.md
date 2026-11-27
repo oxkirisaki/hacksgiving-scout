@@ -4,9 +4,11 @@
 
 1. **The live Sprite URL** — `GET /` dashboard: last run counts, 0 candidates
    (honest), Lido Lend "not activated".
-2. **`GET /connected`** — the connector table: Pinecone / Box / Ollama /
-   OpenRouter wired vs stub, plus per-source live statuses. This is the
-   proof the connectors are really used, not just declared.
+2. **`GET /connected`** — the connector table: GitHub / Pinecone / Box /
+   Ollama / OpenRouter wired vs stub, plus per-source live statuses. This
+   is the proof the connectors are really used, not just declared. When a
+   candidate passes, the scan JSON's `githubIssues` carries the filed
+   issue URL — show that issue open in the repo.
 3. **One real scan result** — the fee-flip wave (see below): the dashboard
    report + the saved run JSON. Narrate: "overnight, 20 programs flipped
    from free to paid — the agent caught it, verified it on the program
@@ -36,6 +38,7 @@ against live sources, diffed against the 27 Nov 21:35 baseline:
 
 ## What still needs the Sprite to record
 
-- The live-URL screen recording (needs the Fly.io account + card + deploy).
+- The live-URL screen recording (needs the deployed Sprite — live since
+  28 Nov 2026; no card was needed to create it).
 - The `/connected` probe showing `mode: gateway` instead of `stub`.
 - The `POST /scan` wake-on-request curl against the public Sprite URL.
