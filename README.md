@@ -24,8 +24,8 @@ supply-chain risk, no build step to break at 2 AM before a deadline.
 | Filter (Mas's rules) | Fee verified live ≤ $5 ($0 always OK; $1–$5 only for valid High/Critical); NOT Mantis; EVM smart contracts; clear payment; fresh-account rep gates flagged; severity bar by program age (new → Medium floor, old → High–Critical, non-obvious only) |
 | Memory | Pinecone (findings + run summaries) — local JSONL stub when no gateway |
 | Reports | Box (daily scan markdown) — local `data/reports/` stub when no gateway |
-| Issues | GitHub connector — one issue per passing candidate (label `scout-candidate`); logged no-op stub when `GITHUB_REPO` is unset (no default repo — set `owner/repo` after creating the repo) |
-| Brain | Ollama connector primary (`glm-5.3`), OpenRouter managed `:free` fallback — both still stub (labelled rule-based extract) until a gateway URL is configured; daily call budget (`SCOUT_DAILY_CALLS`, default 80) |
+| Issues | GitHub connector **LIVE** (verified end-to-end: test issue #1 filed + closed via the gateway) — one issue per passing candidate (label `scout-candidate`); logged no-op stub when `GITHUB_REPO` is unset (no default repo — set `owner/repo` after creating the repo) |
+| Brain | Ollama connector primary (`glm-5.3`), OpenRouter managed `:free` fallback — wired into every scan: the model judges the run's material (new programs, fee flips, ending-soon) against the hunter's rules and ranks what deserves a human Day-1; verdict lands on the dashboard, in the report and in each issue. Still a labelled stub until the Ollama gateway URL is configured; daily call budget (`SCOUT_DAILY_CALLS`, default 80) |
 | Live probe | `GET /connected` — connector wiring + source statuses, honestly labelled |
 
 ## Run locally
