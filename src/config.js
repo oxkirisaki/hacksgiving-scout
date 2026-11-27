@@ -27,6 +27,10 @@ export const config = {
   boxFolderId: process.env.BOX_FOLDER_ID || '',
   ollamaGatewayUrl: process.env.OLLAMA_GATEWAY_URL || '',
   ollamaModel: process.env.OLLAMA_MODEL || 'glm-5.3',
+  // Chat path on the brain gateway. Built-in Ollama connector: '/v1/chat/completions'.
+  // Custom API connector (e.g. Groq, base https://api.groq.com/openai/v1):
+  // '/chat/completions' — the base already ends in /v1.
+  brainChatPath: process.env.BRAIN_CHAT_PATH || '/v1/chat/completions',
   openrouterGatewayUrl: process.env.OPENROUTER_GATEWAY_URL || '',
   openrouterModel: process.env.OPENROUTER_MODEL || 'openai/gpt-oss-120b:free',
   // GitHub issues (one per passing candidate). The repo is NEVER defaulted:
