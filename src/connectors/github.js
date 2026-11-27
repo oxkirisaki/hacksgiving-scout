@@ -27,7 +27,7 @@ export function buildIssueTitle(c) {
   return `[scout-candidate] ${c.name} (${c.platform}/${c.slug})`;
 }
 
-export function buildIssueBody(c, runId) {
+export function buildIssueBody(c, runId, verdict = null) {
   const lines = [
     'Scout intake candidate — NOT a finding. A human Day-1 still decides.',
     '',
@@ -40,6 +40,9 @@ export function buildIssueBody(c, runId) {
     '',
     'Filter: fee verified live ≤ $5, not Mantis, EVM smart contracts, clear payment.',
   ];
+  if (verdict) {
+    lines.push('', `Brain verdict (${verdict.model || 'stub'}): ${verdict.summary || verdict.reason || 'none'}`);
+  }
   return lines.join('\n');
 }
 
