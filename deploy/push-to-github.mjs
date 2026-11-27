@@ -17,7 +17,7 @@ if (!gateway || !repo) {
 const root = process.argv[2] || '/home/sprite/scout';
 
 const INCLUDE_DIRS = ['src', 'test', 'deploy', 'docs', 'demo', 'data/baseline'];
-const INCLUDE_FILES = ['README.md', 'package.json', 'Dockerfile', '.env.example', '.gitignore'];
+const INCLUDE_FILES = ['README.md', 'package.json', 'Dockerfile', '.env.example', '.gitignore', 'data/highlights.json'];
 
 async function walk(dir, out = []) {
   for (const e of await readdir(dir, { withFileTypes: true })) {
