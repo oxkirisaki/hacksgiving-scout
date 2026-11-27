@@ -1,0 +1,270 @@
+{
+ "runId": "20261127-1814",
+ "trigger": "cli",
+ "startedAt": "2026-11-27T18:14:33.591Z",
+ "finishedAt": "2026-11-27T18:14:41.816Z",
+ "hadBaseline": true,
+ "counts": {
+  "immunefi": 152,
+  "cantina": 77,
+  "cantinaCompetitions": 146,
+  "bbfy-remedy": 47,
+  "bbfy-hackenproof": 60,
+  "sherlock": 39
+ },
+ "errors": {},
+ "newPrograms": {
+  "immunefi": [],
+  "cantina": [
+   "95c90aa2-9ad4-4864-9ebd-8f7676335cea"
+  ]
+ },
+ "removedPrograms": {
+  "immunefi": [],
+  "cantina": []
+ },
+ "feeFlips": [
+  {
+   "slug": "usdt0",
+   "oldFee": 0,
+   "newFee": 25
+  },
+  {
+   "slug": "gmx",
+   "oldFee": 25,
+   "newFee": 50
+  },
+  {
+   "slug": "olympus",
+   "oldFee": 0,
+   "newFee": 25
+  },
+  {
+   "slug": "optimism",
+   "oldFee": 50,
+   "newFee": 75
+  },
+  {
+   "slug": "arbitrum",
+   "oldFee": 50,
+   "newFee": 75
+  },
+  {
+   "slug": "pancakeswap",
+   "oldFee": 0,
+   "newFee": 25
+  },
+  {
+   "slug": "dexeprotocol",
+   "oldFee": 0,
+   "newFee": 25
+  },
+  {
+   "slug": "aera",
+   "oldFee": 0,
+   "newFee": 25
+  },
+  {
+   "slug": "orca",
+   "oldFee": 0,
+   "newFee": 25
+  },
+  {
+   "slug": "zksyncera",
+   "oldFee": 50,
+   "newFee": 75
+  },
+  {
+   "slug": "hydration",
+   "oldFee": 50,
+   "newFee": 75
+  },
+  {
+   "slug": "aster",
+   "oldFee": 0,
+   "newFee": 25
+  },
+  {
+   "slug": "debridge",
+   "oldFee": 0,
+   "newFee": 25
+  },
+  {
+   "slug": "alchemix-1",
+   "oldFee": 10,
+   "newFee": 25
+  },
+  {
+   "slug": "zksync-os",
+   "oldFee": 50,
+   "newFee": 75
+  },
+  {
+   "slug": "arkadiko",
+   "oldFee": 0,
+   "newFee": 10
+  },
+  {
+   "slug": "bobanetwork",
+   "oldFee": 0,
+   "newFee": 60
+  },
+  {
+   "slug": "synthetix",
+   "oldFee": 0,
+   "newFee": 25
+  },
+  {
+   "slug": "xterio",
+   "oldFee": 0,
+   "newFee": 25
+  },
+  {
+   "slug": "beefyfinance",
+   "oldFee": 0,
+   "newFee": 10
+  },
+  {
+   "slug": "justlenddao",
+   "oldFee": 0,
+   "newFee": 10
+  },
+  {
+   "slug": "dhedge",
+   "oldFee": 0,
+   "newFee": 10
+  },
+  {
+   "slug": "obyte",
+   "oldFee": 0,
+   "newFee": 10
+  },
+  {
+   "slug": "antefinance",
+   "oldFee": 0,
+   "newFee": 50
+  },
+  {
+   "slug": "trufin",
+   "oldFee": 0,
+   "newFee": 25
+  },
+  {
+   "slug": "ipor",
+   "oldFee": 0,
+   "newFee": 25
+  },
+  {
+   "slug": "unstoppablewallet",
+   "oldFee": 0,
+   "newFee": 10
+  }
+ ],
+ "endingSoon": [
+  {
+   "slug": "78a6e652-de09-435f-918d-471243508009",
+   "name": "Morpho Midnight Adapter",
+   "endDate": "2026-12-03T12:40:00Z",
+   "feeUsd": 30
+  }
+ ],
+ "lido": {
+  "activated": false,
+  "controller": "0x0000000000000000000000000000000000000000",
+  "settlementEnabled": false,
+  "rpc": "https://eth.drpc.org"
+ },
+ "candidates": [],
+ "rejectedCount": 29,
+ "rejectedSample": [
+  {
+   "slug": "95c90aa2-9ad4-4864-9ebd-8f7676335cea",
+   "platform": "cantina",
+   "why": "new-program",
+   "reasons": [
+    "fee $30 > $5 cap"
+   ]
+  },
+  {
+   "slug": "usdt0",
+   "platform": "immunefi",
+   "why": "fee-flip",
+   "reasons": [
+    "fee $25 > $5 cap"
+   ]
+  },
+  {
+   "slug": "gmx",
+   "platform": "immunefi",
+   "why": "fee-flip",
+   "reasons": [
+    "fee $50 > $5 cap"
+   ]
+  },
+  {
+   "slug": "olympus",
+   "platform": "immunefi",
+   "why": "fee-flip",
+   "reasons": [
+    "fee $25 > $5 cap"
+   ]
+  },
+  {
+   "slug": "optimism",
+   "platform": "immunefi",
+   "why": "fee-flip",
+   "reasons": [
+    "fee $75 > $5 cap"
+   ]
+  },
+  {
+   "slug": "arbitrum",
+   "platform": "immunefi",
+   "why": "fee-flip",
+   "reasons": [
+    "fee $75 > $5 cap"
+   ]
+  },
+  {
+   "slug": "pancakeswap",
+   "platform": "immunefi",
+   "why": "fee-flip",
+   "reasons": [
+    "fee $25 > $5 cap"
+   ]
+  },
+  {
+   "slug": "dexeprotocol",
+   "platform": "immunefi",
+   "why": "fee-flip",
+   "reasons": [
+    "fee $25 > $5 cap"
+   ]
+  },
+  {
+   "slug": "aera",
+   "platform": "immunefi",
+   "why": "fee-flip",
+   "reasons": [
+    "fee $25 > $5 cap"
+   ]
+  },
+  {
+   "slug": "orca",
+   "platform": "immunefi",
+   "why": "fee-flip",
+   "reasons": [
+    "fee $25 > $5 cap"
+   ]
+  }
+ ],
+ "report": {
+  "stubbed": true,
+  "stored": "/home/hatch/workspace/hacksgiving-scout/data/reports/scan-20261127-1814.md"
+ },
+ "modelSummary": {
+  "stubbed": true,
+  "model": "none (local stub \u2014 rule-based extract)",
+  "summary": "Scan 20261127-1814: 152 Immunefi, 77 Cantina programs; 0 candidates, 29 rejected. Lido activated: false."
+ }
+}
