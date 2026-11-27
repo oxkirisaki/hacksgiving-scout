@@ -46,6 +46,17 @@ export async function loadLatestRun() {
   return JSON.parse(await readFile(join(config.dataDir, 'runs', files[0]), 'utf8'));
 }
 
+// Recorded notable finds (data/highlights.json): dated observations the
+// scout already verified, e.g. the 28 Nov fee-flip wave. Rendered on the
+// dashboard as proof the scout finds real things — never invented.
+export async function loadHighlights() {
+  try {
+    return JSON.parse(await readFile(join(config.dataDir, 'highlights.json'), 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
 // Seed baseline from prior scout snapshots if present in data/baseline/.
 // Files: immunefi.json (records array, .slug), cantina.json (array, .id).
 export async function loadSeedBaseline() {
