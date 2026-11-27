@@ -1,1 +1,38 @@
-{"body":"First live run vs the 27 Nov baseline: 20 programs went free → $25 and 7 raised fees. The pool of $0-fee programs shrank 54 → 34. Parked targets aera, aster, debridge, synthetix, xterio, beefy, justlend, dhedge, ante and trufin now fail the fee rule — the scout caught the flip before any human Day-1 was spent on them.","brainVerdict":null,"date":"2026-11-28","freeToPaid":["usdt0","olympus","pancakeswap","dexeprotocol","aera","orca","aster","debridge","arkadiko","bobanetwork","synthetix","xterio","beefyfinance","justlenddao","dhedge","obyte","antefinance","trufin","ipor","unstoppablewallet"],"raised":["gmx $25→$50","optimism $50→$75","arbitrum $50→$75","zksyncera $50→$75","hydration $50→$75","zksync-os $50→$75","alchemix-1 $10→$25"],"runId":"20261127-1814","title":"Fee-flip wave — 27 Immunefi programs changed fees in one day"}
+{
+  "body": "First live run vs the 27 Nov baseline: 20 programs went free → $25 and 7 raised fees. The pool of $0-fee programs shrank 54 → 34. Parked targets aera, aster, debridge, synthetix, xterio, beefy, justlend, dhedge, ante and trufin now fail the fee rule — the scout caught the flip before any human Day-1 was spent on them.",
+  "brainVerdict": "The hunter should ignore the fee‑hike wave – programs now charging $25+ fall outside the allowed $0 or $1‑$5 range and can’t be submitted unless a High/Critical, non‑obvious bug is found, which is unlikely worth the effort. The only flipped programs still marginally watchable are the seven that raised fees (gmx, optimism, arbitrum, zksyncera, hydration, zksync‑os, alchemix‑1) – but only if a genuine High/Critical EVM bug emerges. **Takeaway:** Stick to $0‑fee or $1‑$5 high‑critical EVM targets; the fee‑increase surge isn’t worth pursuing.",
+  "date": "2026-11-28",
+  "freeToPaid": [
+    "usdt0",
+    "olympus",
+    "pancakeswap",
+    "dexeprotocol",
+    "aera",
+    "orca",
+    "aster",
+    "debridge",
+    "arkadiko",
+    "bobanetwork",
+    "synthetix",
+    "xterio",
+    "beefyfinance",
+    "justlenddao",
+    "dhedge",
+    "obyte",
+    "antefinance",
+    "trufin",
+    "ipor",
+    "unstoppablewallet"
+  ],
+  "raised": [
+    "gmx $25→$50",
+    "optimism $50→$75",
+    "arbitrum $50→$75",
+    "zksyncera $50→$75",
+    "hydration $50→$75",
+    "zksync-os $50→$75",
+    "alchemix-1 $10→$25"
+  ],
+  "runId": "20261127-1814",
+  "title": "Fee-flip wave — 27 Immunefi programs changed fees in one day"
+}
