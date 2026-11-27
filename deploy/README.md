@@ -11,16 +11,25 @@ registered with `sprite-env services` (see `docs/sprites-platform.md` §4).
    add one if creation is ever refused or for sustained use.)
 2. `sprite` CLI logged in: `curl https://sprites.dev/install.sh | bash`, then
    `sprite login`.
-3. Connectors in the dashboard (Sprites → Connectors → Add connection):
-   **Pinecone** (create the index in the Pinecone console first),
-   **Box** (OAuth), **Ollama** (BYOK key) and/or **OpenRouter managed**
-   (one-click, `:free` models). Grant access by name prefix `scout-`.
-   Copy each connector's gateway URL from its detail page into the service
-   env (`PINECONE_GATEWAY_URL`, `BOX_GATEWAY_URL`, `OLLAMA_GATEWAY_URL`,
-   `OPENROUTER_GATEWAY_URL`).
-4. Set the trigger secret: `sprite-env env set SCOUT_TRIGGER_SECRET=<random>`
-   (or pass it in `--env` at service creation) — `POST /scan` requires header
-   `X-Scout-Trigger: <secret>` when it is set.
+3. Connectors in the dashboard (Sprites → Connectors → Add connection).
+   **Primary: GitHub** (OAuth consent, scopes `repo` + `read:org`) — create
+   the repo on GitHub FIRST, then set `GITHUB_REPO=owner/repo` in the
+   service env (there is no default; the scout never guesses your
+   username — with no repo configured, issue filing is a logged no-op
+   stub and scans run normally). Grant access by name prefix `scout-`.
+   Copy the connector's gateway URL from its detail page into the service
+   env (`GITHUB_GATEWAY_URL`).
+   Optional: **Pinecone** (create the index in the Pinecone console first),
+   **Box** (OAuth), **Ollama** (BYOK key). **OpenRouter managed was NOT in
+   the live provider list pulled from inside the Sprite on 28 Nov 2026 —
+   do not rely on it.** Copy each connector's gateway URL from its detail
+   page into the service env (`PINECONE_GATEWAY_URL`, `BOX_GATEWAY_URL`,
+   `OLLAMA_GATEWAY_URL`).
+4. Set the trigger secret: pass `SCOUT_TRIGGER_SECRET=<random>` in the
+   environment when running `deploy.sh` (it generates one if unset) — it
+   is passed in `--env` at service creation, because `sprite-env` has no
+   `env set` command and env only applies at creation. `POST /scan`
+   requires header `X-Scout-Trigger: <secret>` when it is set.
 
 ## Deploy
 
@@ -28,8 +37,9 @@ registered with `sprite-env services` (see `docs/sprites-platform.md` §4).
 ./deploy/deploy.sh scout
 ```
 
-What it does: creates the Sprite (if missing), makes its URL public, clones
-the repo onto the Sprite, registers the `scout` service
+What it does: creates the Sprite (if missing), makes its URL public, copies
+the code onto the Sprite with `sprite file push` (no git clone, no GitHub
+repo needed for the deploy itself), registers the `scout` service
 (`node src/index.js`, port 8080, `SCHEDULER_ENABLED=false`), verifies.
 
 ## Wake-on-request (Pattern A)
