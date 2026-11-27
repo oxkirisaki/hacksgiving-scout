@@ -15,7 +15,7 @@ import { config } from '../config.js';
 
 export async function ollamaChat(text, { maxTokens = 400 } = {}) {
   if (mode === 'gateway' && config.ollamaGatewayUrl) {
-    return gatewayCall('ollama', config.ollamaGatewayUrl, '/v1/chat/completions', {
+    return gatewayCall('ollama', config.ollamaGatewayUrl, config.brainChatPath, {
       body: {
         model: config.ollamaModel,
         messages: [{ role: 'user', content: text }],
