@@ -26,5 +26,9 @@ export async function summarize(text, { maxTokens = 400 } = {}) {
   const result = await fn(text, { maxTokens });
   state.modelCalls = (state.modelCalls || 0) + 1;
   await saveState(state);
-  return { connector: config.connector, model: config.connector === 'openrouter' ? config.openrouterModel : config.ollamaModel, ...result };
+  // Normalize: every caller reads `.summary` (dashboard, GitHub issues).
+  // The gateway returns a raw chat completion; the stub already returns
+  // `summary`. Without this, a real model verdict never renders anywhere.
+  const summaryText = result?.summary || result?.choices?.[0]?.message?.content?.trim() || null;
+  return { connector: config.connector, model: config.connector === 'openrouter' ? config.openrouterModel : config.ollamaModel, ...result, summary: summaryText };
 }
