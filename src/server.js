@@ -17,7 +17,7 @@
 import { createServer } from 'node:http';
 import { config } from './config.js';
 import { runScan } from './scan.js';
-import { loadState, loadLatestRun, loadRecentRuns, loadHighlights } from './store.js';
+import { loadState, loadLatestRun, loadRecentRuns, listRuns, loadHighlights } from './store.js';
 import { discoverConnectors, mode as connectorMode } from './connectors/gateway.js';
 
 let running = null;
@@ -63,7 +63,7 @@ table{width:100%;border-collapse:collapse} td,th{padding:.55em .7em;border-botto
 .ok{color:#5eead4;font-weight:700}
 </style>`;
 
-function dashboard(state, latest, highlights, recent) {
+function dashboard(state, latest, highlights, recent, runCount) {
   const s = latest || {};
   const cands = (s.candidates || []).map(
     (c) => `<li><b>${esc(c.name)}</b> (${esc(c.platform)}/${esc(c.slug)}) — ${esc(c.why)}, prior ${esc(c.filter?.prior || '?')} — <a href="${esc(c.url)}">${esc(c.url)}</a></li>`,
@@ -102,7 +102,7 @@ ${STYLE}
 </head><body>
 <h1>Bug-bounty scout</h1>
 <p class="muted">Lives on a Fly.io Sprite · scans Immunefi, Cantina, Remedy, HackenProof &amp; Sherlock · files a GitHub issue per passing candidate</p>
-<p>Status: <b>${running ? 'scanning…' : 'idle'}</b> · runs: ${state.runs || 0} · last run: ${esc(state.lastRunId || 'never')} (${esc(state.lastRunAt || '')})</p>
+<p>Status: <b>${running ? 'scanning…' : 'idle'}</b> · runs: ${runCount ?? state.runs ?? 0} · last run: ${esc(latest?.runId || state.lastRunId || 'never')} (${esc(latest?.finishedAt || state.lastRunAt || '')})</p>
 <p>Interval: ${config.schedulerEnabled ? `every ${config.scanIntervalMinutes} min (in-process)` : 'off — wake-on-request via POST /scan'} · <form method="post" action="/scan" style="display:inline"><button>Run scan now</button></form></p>
 <div class="stats">
 <div class="stat"><b>${counts.immunefi ?? '?'}</b>Immunefi programs</div>
@@ -213,8 +213,9 @@ export function createApp() {
         const latest = lastSummary || (await loadLatestRun());
         const highlights = await loadHighlights();
         const recent = await loadRecentRuns(5);
+        const runCount = (await listRuns()).length;
         res.writeHead(200, { 'Content-Type': 'text/html' });
-        res.end(dashboard(state, latest, highlights, recent));
+        res.end(dashboard(state, latest, highlights, recent, runCount));
       } else {
         res.writeHead(404, { 'Content-Type': 'text/plain' });
         res.end('not found');
