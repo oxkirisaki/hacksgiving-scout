@@ -17,7 +17,16 @@ sprite use "$SPRITE"
 sprite config update --url-auth public
 
 echo "== 2. Code onto the Sprite (file push, no git needed) =="
-sprite file push -s "$SPRITE" -r -p "$REPO_DIR/" /home/sprite/scout/
+# Push code ONLY — never the whole repo: data/state.json, data/runs/,
+# data/reports/ and data/memory.jsonl are LIVE runtime state on the Sprite.
+# A whole-repo push clobbers them with the stale local copies (28 Nov 07:5x:
+# state.json reverted to lastRunId 193031 while newer runs existed).
+for d in src test deploy docs demo scripts data/baseline; do
+  sprite file push -s "$SPRITE" -r -p "$REPO_DIR/$d/" "/home/sprite/scout/$d/"
+done
+for f in README.md package.json Dockerfile .env.example .gitignore data/highlights.json; do
+  sprite file push -s "$SPRITE" -p "$REPO_DIR/$f" "/home/sprite/scout/$f"
+done
 sprite exec --no-stdin -s "$SPRITE" -- node --version
 
 echo "== 3. Register the service (wake-on-request: no in-process scheduler) =="
