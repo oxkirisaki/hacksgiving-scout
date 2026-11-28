@@ -7,7 +7,9 @@
 // Ollama connector: OpenAI-compatible chat completions through the gateway,
 // no Authorization header (gateway attaches the stored key).
 //   POST <gateway>/v1/chat/completions  { model, messages, max_tokens }
-// Named cloud models: glm-5.3, kimi-k3, deepseek-v4.1-flash.
+// Named cloud models (built-in Ollama connector): glm-5.3, kimi-k3,
+// deepseek-v4.1-flash. Live brain is Groq via Custom API connector:
+// model openai/gpt-oss-120b (llama-3.3-70b-versatile is retired on Groq).
 // Stub mode: rule-based summary, explicitly labelled — the scan still
 // produces honest output without a model.
 import { gatewayCall, mode } from './gateway.js';
