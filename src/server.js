@@ -17,7 +17,7 @@
 import { createServer } from 'node:http';
 import { config } from './config.js';
 import { runScan } from './scan.js';
-import { loadState, loadLatestRun, loadHighlights } from './store.js';
+import { loadState, loadLatestRun, loadRecentRuns, loadHighlights } from './store.js';
 import { discoverConnectors, mode as connectorMode } from './connectors/gateway.js';
 
 let running = null;
@@ -48,20 +48,43 @@ function esc(s) {
   return String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 }
 
-function dashboard(state, latest, highlights) {
+const STYLE = `<style>
+body{font-family:system-ui,sans-serif;max-width:820px;margin:2em auto;padding:0 1em;background:#0b1220;color:#e2e8f0;line-height:1.5}
+a{color:#5eead4} h1{font-size:1.9em;margin:.2em 0} h2{font-size:1.2em;margin:1.4em 0 .4em;color:#f8fafc}
+.card{background:#111c33;border:1px solid #1e293b;border-radius:12px;padding:1em 1.2em;margin:1em 0}
+.hl{border-color:#5eead4}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.7em;margin:1em 0}
+.stat{background:#111c33;border:1px solid #1e293b;border-radius:12px;padding:.8em;text-align:center}
+.stat b{display:block;font-size:1.7em;color:#5eead4}
+.muted{color:#94a3b8;font-size:.9em}
+button{background:#5eead4;border:0;border-radius:8px;padding:.5em 1em;font-weight:600;cursor:pointer}
+ul{margin:.3em 0}
+table{width:100%;border-collapse:collapse} td,th{padding:.55em .7em;border-bottom:1px solid #1e293b;text-align:left;vertical-align:top}
+.ok{color:#5eead4;font-weight:700}
+</style>`;
+
+function dashboard(state, latest, highlights, recent) {
   const s = latest || {};
   const cands = (s.candidates || []).map(
     (c) => `<li><b>${esc(c.name)}</b> (${esc(c.platform)}/${esc(c.slug)}) — ${esc(c.why)}, prior ${esc(c.filter?.prior || '?')} — <a href="${esc(c.url)}">${esc(c.url)}</a></li>`,
   ).join('') || '<li>none</li>';
   const counts = s.counts || {};
   const brain = s.modelSummary || {};
+  // Stored runs from before the brain.js normalize fix keep the raw
+  // completion (choices[0].message.content) with no `summary` — read both.
+  const verdictText = brain.summary || brain.choices?.[0]?.message?.content || '';
   const brainText = brain.stubbed
     ? 'No model connected yet — connect the Ollama connector and the brain will rank what deserves a human Day-1.'
-    : brain.summary
-      ? esc(brain.summary)
+    : verdictText
+      ? esc(verdictText)
       : brain.skipped
         ? `No verdict — ${esc(brain.reason || 'skipped')}`
         : 'No verdict yet this run.';
+  const recentHtml = (recent || []).map((r) => {
+    const v = r.modelSummary?.summary || r.modelSummary?.choices?.[0]?.message?.content || '';
+    const one = v ? ` — “${esc(v.slice(0, 140))}${v.length > 140 ? '…' : ''}”` : '';
+    return `<li><b>${esc(r.runId)}</b> (${esc((r.finishedAt || '').slice(0, 16).replace('T', ' '))}) — ${(r.candidates || []).length} candidate(s)${one}</li>`;
+  }).join('') || '<li>none yet</li>';
   const brainModel = brain.stubbed
     ? 'stub (no model connected — rule-based extract)'
     : brain.model
@@ -75,18 +98,7 @@ function dashboard(state, latest, highlights) {
     ? `<section class="card hl"><h2>🔎 Notable find — ${esc(highlights.title)}</h2><p>${esc(highlights.body)}</p>${highlights.brainVerdict ? `<p><b>Brain verdict:</b> ${esc(highlights.brainVerdict)}</p>` : ''}<p class="muted">Found ${esc(highlights.date)} · run ${esc(highlights.runId)} · fee flips: ${(highlights.freeToPaid || []).length} free→paid, ${(highlights.raised || []).length} raised</p></section>`
     : '';
   return `<!doctype html><html><head><meta charset="utf-8"><title>Bug-bounty scout</title>
-<style>
-body{font-family:system-ui,sans-serif;max-width:820px;margin:2em auto;padding:0 1em;background:#0b1220;color:#e2e8f0;line-height:1.5}
-a{color:#5eead4} h1{font-size:1.9em;margin:.2em 0} h2{font-size:1.2em;margin:1.4em 0 .4em;color:#f8fafc}
-.card{background:#111c33;border:1px solid #1e293b;border-radius:12px;padding:1em 1.2em;margin:1em 0}
-.hl{border-color:#5eead4}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.7em;margin:1em 0}
-.stat{background:#111c33;border:1px solid #1e293b;border-radius:12px;padding:.8em;text-align:center}
-.stat b{display:block;font-size:1.7em;color:#5eead4}
-.muted{color:#94a3b8;font-size:.9em}
-button{background:#5eead4;border:0;border-radius:8px;padding:.5em 1em;font-weight:600;cursor:pointer}
-ul{margin:.3em 0}
-</style>
+${STYLE}
 </head><body>
 <h1>Bug-bounty scout</h1>
 <p class="muted">Lives on a Fly.io Sprite · scans Immunefi, Cantina, Remedy, HackenProof &amp; Sherlock · files a GitHub issue per passing candidate</p>
@@ -103,6 +115,7 @@ ul{margin:.3em 0}
 <p>Lido Lend activated: <b>${s.lido ? String(s.lido.activated) : '?'}</b></p>
 ${hl}
 <section class="card"><h2>🧠 Brain verdict — this run</h2><p>${brainText}</p><p class="muted">Model: ${brainModel} · calls today: ${state.modelCalls || 0}/${config.dailyCalls}</p></section>
+<section class="card"><h2>🕘 Recent runs</h2><ul>${recentHtml}</ul></section>
 <section class="card"><h2>Changes vs baseline</h2>
 <p><b>New programs:</b></p><ul>${addedHtml}</ul>
 <p><b>Fee flips:</b></p><ul>${flips}</ul>
@@ -166,11 +179,13 @@ export function createApp() {
           res.writeHead(200, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify(probe, null, 1));
         } else {
-          const rows = Object.entries(probe.connectors).map(
-            ([k, v]) => `<tr><td>${esc(k)}</td><td>${v.configured ? 'wired' : 'stub (not configured)'}</td><td>${esc(v.role)}</td></tr>`,
-          ).join('');
+          const rows = Object.entries(probe.connectors).map(([k, v]) => {
+            const detail = [v.model ? `model ${esc(v.model)}` : '', v.index ? `index ${esc(v.index)}` : '', v.folderId ? `folder ${esc(v.folderId)}` : '', v.repo ? esc(v.repo) : ''].filter(Boolean).join(' · ');
+            const status = v.configured ? '<span class="ok">wired</span>' : '<span class="muted">stub (not configured)</span>';
+            return `<tr><td><b>${esc(k)}</b></td><td>${status}</td><td>${esc(v.role)}${detail ? `<br><span class="muted">${detail}</span>` : ''}</td></tr>`;
+          }).join('');
           res.writeHead(200, { 'Content-Type': 'text/html' });
-          res.end(`<!doctype html><html><head><meta charset="utf-8"><title>Connected — scout</title></head><body><h1>Connectors</h1><p>Mode: <b>${esc(probe.mode)}</b></p><table border="1" cellpadding="6"><tr><th>connector</th><th>status</th><th>role</th></tr>${rows}</table><p><a href="/connected?format=json">JSON</a></p></body></html>`);
+          res.end(`<!doctype html><html><head><meta charset="utf-8"><title>Connected — scout</title>${STYLE}</head><body><h1>Connectors</h1><p>Mode: <b>${esc(probe.mode)}</b> · last run: ${probe.lastRun ? esc(probe.lastRun.runId) : 'never'} · model calls today: ${probe.modelCallsToday}/${probe.modelBudget}</p><div class="card"><table><tr><th>connector</th><th>status</th><th>role</th></tr>${rows}</table></div><p><a href="/connected?format=json">JSON</a> · <a href="/">dashboard</a></p></body></html>`);
         }
       } else if (req.method === 'POST' && url.pathname === '/scan') {
         if (config.triggerSecret && req.headers['x-scout-trigger'] !== config.triggerSecret) {
@@ -197,8 +212,9 @@ export function createApp() {
         const state = await loadState();
         const latest = lastSummary || (await loadLatestRun());
         const highlights = await loadHighlights();
+        const recent = await loadRecentRuns(5);
         res.writeHead(200, { 'Content-Type': 'text/html' });
-        res.end(dashboard(state, latest, highlights));
+        res.end(dashboard(state, latest, highlights, recent));
       } else {
         res.writeHead(404, { 'Content-Type': 'text/plain' });
         res.end('not found');
