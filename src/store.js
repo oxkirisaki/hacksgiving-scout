@@ -40,6 +40,19 @@ export async function listRuns() {
   }
 }
 
+export async function loadRecentRuns(n = 5) {
+  const files = await listRuns();
+  const out = [];
+  for (const f of files.slice(0, n)) {
+    try {
+      out.push(JSON.parse(await readFile(join(config.dataDir, 'runs', f), 'utf8')));
+    } catch {
+      // Skip a corrupt run file — the dashboard must never break on it.
+    }
+  }
+  return out;
+}
+
 export async function loadLatestRun() {
   const files = await listRuns();
   if (!files.length) return null;
