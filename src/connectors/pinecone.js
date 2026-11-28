@@ -1,13 +1,16 @@
 // Pinecone — memory: store each candidate/finding + scan metadata so the
 // agent remembers what it already reported and never re-reports it.
 //
-// Gateway routes (connector detail page is the source of truth; these are the
-// routes seen in public entries):
-//   POST <gateway>/indexes/<index>/upsert   { vectors: [{id, values, metadata}] }
-//   POST <gateway>/indexes/<index>/query    { vector, topK, includeMetadata }
-//   POST <gateway>/rerank                   { model, query, documents }
-// The index must be created in the Pinecone console FIRST (the connector may
-// not have index-create permission). Stub mode: local JSONL memory file.
+// Gateway routes (from the Pinecone connection detail usage_snippet —
+// the source of truth; the legacy /indexes/<index>/upsert path 403s with
+// "endpoint is not supported by the Pinecone connector"):
+//   POST <gateway>/indexes/<index>/vectors/upsert { vectors: [{id, values, metadata}] }
+//   GET  <gateway>/indexes/<index>/vectors/fetch?ids=<id>
+//   POST <gateway>/indexes/<index>/vectors/query  { vector, topK, includeMetadata }
+//   POST <gateway>/indexes/<index>/describe_index_stats {}
+// The index must be a CLASSIC dense index (dimension 128, cosine) created
+// via the Pinecone API — the console's create page only builds document-schema
+// indexes, which the vectors API cannot write to. See custom.pinecone.
 import { gatewayCall, mode } from './gateway.js';
 import { config } from '../config.js';
 import { appendFile, mkdir } from 'node:fs/promises';
@@ -40,15 +43,37 @@ export function hashVector(seedStr, dim = PINECONE_DIM) {
   return v.map((x) => x / norm);
 }
 
+// Pinecone metadata accepts only flat primitives — nested objects/arrays
+// are rejected with 400. Flatten: keep strings/numbers/booleans, stringify
+// the rest, drop what cannot be serialized. (28 Nov: rememberRun sent the
+// whole run summary as metadata — nested counts/candidates/lido — and the
+// upsert failed silently, leaving totalVectorCount 0.)
+function flatMetadata(record) {
+  const out = {};
+  for (const [k, v] of Object.entries(record)) {
+    if (v === null || v === undefined) continue;
+    if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') out[k] = v;
+    else {
+      try {
+        out[k] = JSON.stringify(v);
+      } catch {
+        // Drop unserializable values — a failed upsert is worse than a
+        // missing metadata field.
+      }
+    }
+  }
+  return out;
+}
+
 export async function rememberFinding(finding) {
   const record = { ts: new Date().toISOString(), ...finding };
   if (mode === 'gateway' && config.pineconeGatewayUrl && config.pineconeIndex) {
-    return gatewayCall('pinecone', config.pineconeGatewayUrl, `/indexes/${config.pineconeIndex}/upsert`, {
+    return gatewayCall('pinecone', config.pineconeGatewayUrl, `/indexes/${config.pineconeIndex}/vectors/upsert`, {
       body: {
         vectors: [{
           id: finding.id,
           values: hashVector(`${finding.id}:${finding.kind || ''}:${record.ts}`),
-          metadata: record,
+          metadata: flatMetadata(record),
         }],
       },
     });
