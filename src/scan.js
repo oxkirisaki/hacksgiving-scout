@@ -175,9 +175,11 @@ export async function runScan({ trigger = 'scheduled' } = {}) {
       why: c.why,
       prior: c.filter?.prior || null,
       runId,
-    }).catch(() => {});
+    }).catch((e) => console.error('pinecone rememberFinding failed:', e?.message || e));
   }
-  await rememberRun(summary).catch(() => {});
+  // Never swallow memory/report failures silently — a failed upsert or
+  // upload must show in the service log, or the dashboard lies about it.
+  await rememberRun(summary).catch((e) => console.error('pinecone rememberRun failed:', e?.message || e));
 
   const reportMd = buildReport(summary);
   const reportRes = await uploadReport(`scan-${runId}.md`, reportMd).catch((e) => ({ error: String(e?.message || e) }));
