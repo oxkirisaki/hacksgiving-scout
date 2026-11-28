@@ -22,10 +22,10 @@ supply-chain risk, no build step to break at 2 AM before a deadline.
 | Sherlock | Live listings; $250 stake default noted — all fail the fee rule today |
 | Lido Lend watch | `eth_call` on `eth.drpc.org`: `marketController` / `isSettlementEnabled` / `market` |
 | Filter (Mas's rules) | Fee verified live ≤ $5 ($0 always OK; $1–$5 only for valid High/Critical); NOT Mantis; EVM smart contracts; clear payment; fresh-account rep gates flagged; severity bar by program age (new → Medium floor, old → High–Critical, non-obvious only) |
-| Memory | Pinecone (findings + run summaries) — local JSONL stub when no gateway |
-| Reports | Box (daily scan markdown) — local `data/reports/` stub when no gateway |
+| Memory | Pinecone **LIVE** (index `scout-memory`, 128-dim, cosine, serverless) — one vector per run summary + one per candidate; verified: run vectors landing, `totalVectorCount` grows with every scan. Vectors are deterministic content-hash keys, not semantic embeddings (honest limit, see below) |
+| Reports | Box **LIVE** — one markdown report per scan in the Box root, verified (e.g. `scan-20261128-113355.md`); local `data/reports/` stub when no gateway |
 | Issues | GitHub connector **LIVE** (verified end-to-end: test issue #1 filed + closed via the gateway) — one issue per passing candidate (label `scout-candidate`); logged no-op stub when `GITHUB_REPO` is unset (no default repo — set `owner/repo` after creating the repo) |
-| Brain | Ollama connector primary (`glm-5.3`), OpenRouter managed `:free` fallback — wired into every scan: the model judges the run's material (new programs, fee flips, ending-soon) against the hunter's rules and ranks what deserves a human Day-1; verdict lands on the dashboard, in the report and in each issue. Still a labelled stub until the Ollama gateway URL is configured; daily call budget (`SCOUT_DAILY_CALLS`, default 80) |
+| Brain | Groq via Custom API connector **LIVE** (`openai/gpt-oss-120b`, reasoning model) — wired into every scan: the model judges the run's material (new programs, fee flips, ending-soon) against the hunter's rules and ranks what deserves a human Day-1; verdict lands on the dashboard, in the report and in each issue. OpenRouter managed `:free` is a labelled fallback stub (not configured). Daily call budget (`SCOUT_DAILY_CALLS`, default 80) |
 | Live probe | `GET /connected` — connector wiring + source statuses, honestly labelled |
 
 ## Run locally
@@ -90,15 +90,16 @@ written (see `data/runs/scan-20261127-1813.json` for the evidence):
 ## Hacksgiving checklist
 
 - [x] Runs on a Sprite (service registration in `deploy/`)
-- [ ] Uses ≥ 1 Sprites connector — **GitHub wired in code**
-      (`src/connectors/github.js`: one issue per passing candidate);
-      still pending the dashboard connection + the repo itself
+- [x] Uses ≥ 1 Sprites connector — **4 live**: GitHub (issues), Groq brain
+      via Custom API connector (`openai/gpt-oss-120b`), Pinecone memory
+      (`scout-memory`), Box reports — all granted `allow_all` to the scout
 - [x] Built during Hacksgiving week (28 Nov 2026)
 - [x] Code link: this repo
-- [x] Demo: see [demo/README.md](demo/README.md)
+- [x] Demo: see [demo/README.md](demo/README.md) — video at `demo/demo.mp4`
+      (v4, 66 s, 4 connectors + live verdict + fee-flip finding)
 - [x] Sprite live URL: https://scout-b6272.sprites.app (created 28 Nov 2026,
       no card needed — $1 starter credit)
-- [ ] Connectors granted in the dashboard (human step)
+- [x] Connectors granted in the dashboard (human step — done 28 Nov 2026)
 - [ ] Post on X tagging @flydotio (Mas, from his phone)
 - [ ] Submit form before **11:59 PM Pacific Sun 29 Nov 2026**
       (≈ Mon 30 Nov 14:59 WIB) — https://docs.google.com/forms/d/e/1FAIpQLSfZ_xearoDOSRXI3VjAbM4BJlObUdxSFO0SDwyZ8G6M2lapRQ/viewform
@@ -112,14 +113,14 @@ written (see `data/runs/scan-20261127-1813.json` for the evidence):
 - Antigravity's subscription is **not** the runtime brain: it is unverified
   as an unattended headless service brain (interactive OAuth + keyring).
   Antigravity is dev-time (the coding agent on the Sprite); the runtime
-  brain is the Ollama connector, fallback OpenRouter managed — **both still
-  stub until their gateway URLs are configured**; the local stub returns a
-  labelled rule-based extract, never a fake model answer.
-- GitHub is the **primary wired connector** (one issue per passing
-  candidate, code complete in `src/connectors/github.js`), but it is **not
-  live yet**: no GitHub connection exists in the dashboard and no repo has
-  been created — `GITHUB_REPO` is intentionally empty by default and the
-  scout never guesses the owner's username.
+  brain is Groq `openai/gpt-oss-120b` via the Custom API connector, **live**
+  since 28 Nov 2026.
+- Pinecone memory vectors are deterministic content-hash keys (128-dim),
+  not semantic embeddings — the index stores what was found and when, and
+  the scout never claims semantic search. Real embeddings are a follow-up,
+  not claimed here.
+- GitHub is a **live wired connector** (one issue per passing candidate,
+  verified end-to-end with test issue #1).
 - bugbounty.fyi parsing is best-effort (program-link regex on a
   client-rendered app); fee/KYC there are unverified and flagged as such.
 - Sherlock's $250 stake is a platform default, not re-verified per program.
