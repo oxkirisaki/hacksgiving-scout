@@ -131,6 +131,7 @@ export async function runScan({ trigger = 'scheduled' } = {}) {
       name: 'Lido Lend (market activated)',
       url: 'https://immunefi.com/bug-bounty/lido-lend/information/',
       why: 'lido-activation',
+      feeUsd: 0,
       filter: { pass: true, prior: 'HIGH', reasons: [], checks: { note: 'market activated + TVL > 0 — re-check Day-1 triggers' } },
       lido,
     });
