@@ -57,14 +57,18 @@ export async function fileIssue({ repo, title, body, labels = ['scout-candidate'
   }
   const path = issuePath(targetRepo);
   const payload = { title, body, labels };
-  if (mode === 'gateway' && config.githubGatewayUrl) {
-    try {
-      return await gatewayCall('github', config.githubGatewayUrl, path, { body: payload });
-    } catch (e) {
-      // Labels may be rejected (unknown label in the repo) — retry once
-      // without them instead of losing the issue.
-      return await gatewayCall('github', config.githubGatewayUrl, path, { body: { title, body } });
-    }
+  // If we are not in gateway mode or the gateway URL is missing, act as a stub.
+  if (mode !== 'gateway' || !config.githubGatewayUrl) {
+    const result = { stubbed: true, reason: 'gateway not configured' };
+    await logCall('github', path, { title, body, labels }, result);
+    return result;
   }
-  return gatewayCall('github', config.githubGatewayUrl, path, { body: payload });
+  // Gateway mode: attempt to create the issue, retry without labels on failure.
+  try {
+    return await gatewayCall('github', config.githubGatewayUrl, path, { body: payload });
+  } catch (e) {
+    // Labels may be rejected (unknown label in the repo) — retry once
+    // without them instead of losing the issue.
+    return await gatewayCall('github', config.githubGatewayUrl, path, { body: { title, body } });
+  }
 }
