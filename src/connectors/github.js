@@ -57,7 +57,13 @@ export async function fileIssue({ repo, title, body, labels = ['scout-candidate'
   }
   const path = issuePath(targetRepo);
   const payload = { title, body, labels };
-  if (mode === 'gateway' && config.githubGatewayUrl) {
+  // If no gateway URL is configured, operate in stub mode: log and return stubbed.
+  if (!config.githubGatewayUrl) {
+    const result = { stubbed: true };
+    await logCall('github', path, payload, result);
+    return result;
+  }
+  if (mode === 'gateway') {
     try {
       return await gatewayCall('github', config.githubGatewayUrl, path, { body: payload });
     } catch (e) {
@@ -66,5 +72,6 @@ export async function fileIssue({ repo, title, body, labels = ['scout-candidate'
       return await gatewayCall('github', config.githubGatewayUrl, path, { body: { title, body } });
     }
   }
+  // Non-gateway mode with a gateway URL (unlikely) – fall back to direct call.
   return gatewayCall('github', config.githubGatewayUrl, path, { body: payload });
 }
